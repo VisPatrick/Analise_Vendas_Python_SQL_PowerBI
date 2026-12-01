@@ -1,13 +1,27 @@
+import os
+from pathlib import Path
+
 import pandas as pd
-from sqlalchemy import create_engine
+from dotenv import load_dotenv
+from sqlalchemy import URL, create_engine
 
-#   conectando banco de dados
-host = 'localhost'
-user = 'root'
-password = '0933'
-database = 'bd_analise_de_vendas'
+# Carrega a configuracao local sem versionar credenciais.
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
-engine = create_engine(f'mysql+pymysql://{user}:{password}@{host}/{database}')
+required = ("DB_USER", "DB_PASSWORD", "DB_NAME")
+missing = [name for name in required if not os.getenv(name)]
+if missing:
+    raise RuntimeError("Configure as variaveis de ambiente: " + ", ".join(missing))
+
+url = URL.create(
+    "mysql+pymysql",
+    username=os.environ["DB_USER"],
+    password=os.environ["DB_PASSWORD"],
+    host=os.getenv("DB_HOST", "localhost"),
+    port=int(os.getenv("DB_PORT", "3306")),
+    database=os.environ["DB_NAME"],
+)
+engine = create_engine(url)
 
 #   importando dados
 df = pd.read_sql('SELECT * FROM superstore', engine)
